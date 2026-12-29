@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.health import router as health_router
+from app.api.logs import router as logs_router
 from app.core.config import get_settings
 
 settings = get_settings()
@@ -12,7 +13,7 @@ app = FastAPI(
         "Application monitoring, incident detection, and "
         "evidence-backed root-cause analysis."
     ),
-    version="0.1.0",
+    version="0.2.0",
     docs_url="/docs",
     redoc_url="/redoc",
 )
@@ -37,3 +38,4 @@ async def root() -> dict[str, str]:
 
 
 app.include_router(health_router, prefix="/api/v1")
+app.include_router(logs_router, prefix="/api/v1")
