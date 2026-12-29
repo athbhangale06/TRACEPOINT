@@ -16,6 +16,7 @@ class Settings(BaseSettings):
 
     environment: str = "development"
     cors_origins: str = "http://localhost:3000"
+    database_url: str = "postgresql+psycopg://tracepoint:tracepoint@localhost:5432/tracepoint"
 
     @property
     def cors_origin_list(self) -> list[str]:
