@@ -20,7 +20,7 @@ TRACEPOINT is an engineering platform that turns structured application telemetr
 | --- | --- |
 | Frontend | Next.js, React, TypeScript, Tailwind CSS |
 | Backend | Python, FastAPI, Pydantic |
-| Database | PostgreSQL, SQLAlchemy |
+| Database | PostgreSQL, SQLAlchemy, Alembic |
 | Initial detection | Deterministic rules |
 | Development | GitHub Codespaces |
 | CI | GitHub Actions |
@@ -36,9 +36,16 @@ Detection begins with explainable rules. Statistical and machine-learning method
 ```text
 TRACEPOINT/
 ├── backend/
+│   ├── alembic.ini
+│   ├── alembic/
+│   │   ├── env.py
+│   │   └── versions/
 │   ├── app/
 │   │   ├── api/
 │   │   ├── core/
+│   │   ├── db/
+│   │   ├── models/
+│   │   ├── schemas/
 │   │   └── main.py
 │   ├── tests/
 │   └── requirements.txt
@@ -68,15 +75,42 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 On Windows PowerShell, activate the environment with:
 
 ```powershell
-.venv\Scripts\Activate.ps1
+.venv\\Scripts\\Activate.ps1
+```
+
+Create or upgrade the database schema with Alembic:
+
+```bash
+alembic upgrade head
 ```
 
 Backend endpoints:
 
 - API root: `http://localhost:8000/`
 - Health: `http://localhost:8000/api/v1/health`
+- Batch log ingestion: `POST http://localhost:8000/api/v1/logs/batch`
 - OpenAPI documentation: `http://localhost:8000/docs`
 - ReDoc: `http://localhost:8000/redoc`
+
+Example ingestion request:
+
+```json
+{
+  "logs": [
+    {
+      "service_name": "checkout-api",
+      "environment": "production",
+      "severity": "ERROR",
+      "message": "Payment provider request timed out",
+      "occurred_at": "2026-12-29T10:30:00Z",
+      "trace_id": "trace-7f2a",
+      "attributes": {"provider": "example-pay", "retry": 2}
+    }
+  ]
+}
+```
+
+The endpoint accepts 1–500 records per request and returns HTTP 202 with the accepted record IDs. `occurred_at` must include a timezone. Unknown request fields are rejected to catch instrumentation mistakes early.
 
 ### Frontend
 
@@ -112,7 +146,7 @@ npm run build
 ## Engineering roadmap
 
 1. Complete the repository foundation, application configuration, service health checks, dashboard shell, and automated quality checks.
-2. Add PostgreSQL models and structured log ingestion.
+2. Add PostgreSQL models, schema migrations, and structured log ingestion.
 3. Build log exploration, search, and filtering.
 4. Implement recurring-error and anomaly detection.
 5. Add incident grouping, status, and timelines.
