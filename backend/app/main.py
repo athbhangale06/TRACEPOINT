@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.archives import router as archives_router
 from app.api.dashboard import router as dashboard_router
 from app.api.detections import router as detections_router
 from app.api.health import router as health_router
@@ -54,6 +55,7 @@ async def root() -> dict[str, str]:
 
 
 app.include_router(health_router, prefix="/api/v1")
+app.include_router(archives_router, prefix="/api/v1")
 app.include_router(logs_router, prefix="/api/v1")
 app.include_router(detections_router, prefix="/api/v1")
 app.include_router(incidents_router, prefix="/api/v1")
