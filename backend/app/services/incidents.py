@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -78,8 +79,8 @@ def sync_detected_incidents(
             incident.summary = detection.summary
             incident.severity = detection.severity
             incident.occurrences = max(incident.occurrences, detection.occurrences)
-            incident.first_seen = min(incident.first_seen, detection.first_seen)
-            incident.last_seen = max(incident.last_seen, detection.last_seen)
+            incident.first_seen = min(_as_utc(incident.first_seen), _as_utc(detection.first_seen))
+            incident.last_seen = max(_as_utc(incident.last_seen), _as_utc(detection.last_seen))
             incident.metadata_json = {
                 "fingerprint": detection.fingerprint,
                 "rule": detection.rule,
@@ -107,7 +108,7 @@ def sync_detected_incidents(
     return len(detections.detections), created, updated, linked, touched
 
 
-def get_incident_evidence(db: Session, incident_id):
+def get_incident_evidence(db: Session, incident_id: UUID) -> list[tuple[IncidentEvidence, LogEntry]]:
     rows = db.execute(
         select(IncidentEvidence, LogEntry)
         .join(LogEntry, IncidentEvidence.log_id == LogEntry.id)
@@ -121,3 +122,9 @@ def _correlation_key(detection: DetectionItem) -> str:
     if detection.detection_type == "RECURRING_ERROR" and detection.fingerprint:
         return f"recurring:{detection.service_name}:{detection.environment}:{detection.fingerprint}"
     return f"spike:{detection.service_name}:{detection.environment}"
+
+
+def _as_utc(value: datetime) -> datetime:
+    if value.tzinfo is None or value.utcoffset() is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
