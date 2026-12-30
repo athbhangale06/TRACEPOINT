@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
@@ -47,7 +47,7 @@ def dashboard_overview(
             LogEntry.service_name,
             LogEntry.environment,
             func.count(),
-            func.sum(func.case((LogEntry.severity.in_(["ERROR", "CRITICAL"]), 1), else_=0)),
+            func.sum(case((LogEntry.severity.in_(["ERROR", "CRITICAL"]), 1), else_=0)),
             func.max(LogEntry.occurred_at),
         )
         .where(*log_window)
