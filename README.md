@@ -94,7 +94,8 @@ Backend endpoints:
 - Process health: `http://localhost:8000/api/v1/health`
 - Database readiness: `http://localhost:8000/api/v1/health/ready`
 - Batch log ingestion: `POST http://localhost:8000/api/v1/logs/batch`
-- Log explorer API: `GET http://localhost:8000/api/v1/logs`
+- Log explorer API: `GET http://localhost:8000/api/v1/logs` (search, filters, pagination)
+- Log Explorer interface: `http://localhost:3000/logs`
 - OpenAPI documentation: `http://localhost:8000/docs`
 
 Example ingestion request:
@@ -126,7 +127,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-The frontend runs at `http://localhost:3000`. Set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` when the backend is hosted at a different address.
+The frontend runs at `http://localhost:3000`. The Log Explorer is available at `/logs`. Set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` when the backend is hosted at a different address.
 
 ### Verification
 
