@@ -103,8 +103,8 @@ Backend endpoints:
 - Generate root-cause analysis: `POST http://localhost:8000/api/v1/incidents/{incident_id}/analysis`
 - Latest analysis: `GET http://localhost:8000/api/v1/incidents/{incident_id}/analysis/latest`
 - Analysis history: `GET http://localhost:8000/api/v1/incidents/{incident_id}/analysis`
-- Log Explorer interface: `http://localhost:3000/logs`
-- OpenAPI documentation: `http://localhost:8000/docs`
+- Operational dashboard: `http://localhost:3000/`\n- Log Explorer interface: `http://localhost:3000/logs`
+- Operational dashboard API: `GET http://localhost:8000/api/v1/dashboard/overview?window_hours=24` (live log, service, trend, and incident aggregates)\n- OpenAPI documentation: `http://localhost:8000/docs`
 
 Example ingestion request:
 
@@ -139,7 +139,7 @@ Call `GET /api/v1/detections` to evaluate recent logs. Supported query parameter
 
 Incidents are created only when an operator or integration calls `POST /api/v1/incidents/sync`. This evaluates current detection results and creates or refreshes incidents idempotently; an empty database remains empty. Each incident retains links to the log records that support it. Operators can list and filter incidents, inspect the chronological evidence timeline, and move incidents through `OPEN`, `ACKNOWLEDGED`, and `RESOLVED` states. Refreshing an incident never silently reopens a resolved incident.
 
-### AI root-cause analysis
+### Operational dashboard\n\nThe dashboard reads persisted telemetry and incidents from the backend. `GET /api/v1/dashboard/overview` supports `window_hours` from 1 to 168 and returns log totals, ERROR/CRITICAL counts and rate, severity distribution, service/environment activity, time-bucket trends, recent log records, and recent incidents. The frontend provides 24-hour and 7-day views. A service appears only after it has reported logs in the selected period; no service health is inferred from missing data. An empty time window displays an explicit no-telemetry state rather than fabricated metrics or charts. Dashboard aggregates do not create or modify records.\n\n### AI root-cause analysis
 
 TRACEPOINT generates incident analysis only when an operator requests it. Each run is persisted so engineers can review the latest result and previous analysis history.
 
