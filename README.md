@@ -23,6 +23,7 @@ TRACEPOINT is an engineering platform that turns structured application telemetr
 | Database | PostgreSQL, SQLAlchemy, Alembic |
 | Initial detection | Deterministic rules |
 | Development | GitHub Codespaces |
+| Object archive | Amazon S3 (private, optional) |
 | CI | GitHub Actions |
 
 ## Architecture
@@ -94,6 +95,7 @@ Backend endpoints:
 - Process health: `http://localhost:8000/api/v1/health`
 - Database readiness: `http://localhost:8000/api/v1/health/ready`
 - Batch log ingestion: `POST http://localhost:8000/api/v1/logs/batch`
+- Archive a bounded log time range to private S3: `POST http://localhost:8000/api/v1/archives/logs?start_time=...&end_time=...`
 - Log explorer API: `GET http://localhost:8000/api/v1/logs` (search, filters, pagination)
 - Detection API: `GET http://localhost:8000/api/v1/detections` (recurring errors and error-volume spikes)
 - Incident synchronization: `POST http://localhost:8000/api/v1/incidents/sync` (materializes current detections)
@@ -160,6 +162,14 @@ The production API refuses to start if the ingestion key or explicit CORS origin
 **Access-control limitation:** the ingestion endpoint has API-key protection, but interactive dashboard, log-reading, incident-management, and analysis endpoints do not yet have user identity or role-based access control. Do not expose those endpoints to an untrusted public network. Place the application behind an identity-aware access gateway or restrict it to a trusted private network until user authentication and authorization are implemented. The ingestion key is not a substitute for user login.
 
 The compose file is a deployment starting point, not a managed cloud deployment. It does not provision a domain, TLS certificate, hosted database, automated backups, or cloud monitoring. No cloud resources are created by CI.
+
+### Amazon S3 log archives
+
+TRACEPOINT can explicitly archive persisted log records to a private Amazon S3 bucket. Configure `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION=ap-south-1`, and `TRACEPOINT_S3_BUCKET` in the backend environment. The AWS SDK reads the credentials from environment variables; never place them in frontend variables, source control, or chat. The S3 bucket should keep Block Public Access enabled and use server-side encryption.
+
+Call `POST /api/v1/archives/logs` with timezone-aware `start_time` and `end_time` query parameters and the `X-Tracepoint-API-Key` header when an ingestion key is configured. Each request archives at most 10,000 matching persisted log records over a maximum 31-day range as newline-delimited JSON. The operation is explicit: TRACEPOINT does not upload logs automatically, does not create sample objects, and does not delete database records. Empty ranges create no S3 object. The IAM policy should be limited to `s3:ListBucket`, `s3:GetObject`, and `s3:PutObject` on the dedicated archive bucket.
+
+S3 archival is optional. If no bucket is configured, the endpoint returns HTTP 503 and the rest of TRACEPOINT continues to work. S3 request and storage charges may apply when objects are uploaded; monitor AWS billing and configure lifecycle retention deliberately before archiving large volumes.
 
 ### AI root-cause analysis
 
