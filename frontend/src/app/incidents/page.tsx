@@ -245,8 +245,8 @@ export default function IncidentsPage() {
       </section>
 
       {selected && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/60" role="presentation" onClick={() => setSelected(null)}>
-          <section role="dialog" aria-modal="true" aria-labelledby="incident-detail-title" onClick={(event) => event.stopPropagation()} className="h-full w-full max-w-2xl overflow-y-auto border-l border-[var(--border)] bg-[var(--background)] p-5 shadow-2xl sm:p-8">
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/60">
+          <section role="dialog" aria-modal="true" aria-labelledby="incident-detail-title" className="h-full w-full max-w-2xl overflow-y-auto border-l border-[var(--border)] bg-[var(--background)] p-5 shadow-2xl sm:p-8">
             <div className="flex items-start justify-between gap-4">
               <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-sky-400">Incident detail</p><h2 id="incident-detail-title" className="mt-2 text-xl font-semibold">{selected.title}</h2></div>
               <button type="button" onClick={() => setSelected(null)} className="rounded-md border border-[var(--border)] px-3 py-2 text-xs text-[var(--muted)] hover:text-white">Close</button>
