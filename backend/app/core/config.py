@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,11 +18,21 @@ class Settings(BaseSettings):
     environment: str = "development"
     cors_origins: str = "http://localhost:3000"
     database_url: str = "postgresql+psycopg://tracepoint:tracepoint@localhost:5432/tracepoint"
+    ingest_api_key: str = ""
     ai_enabled: bool = False
     ai_api_key: str = ""
     ai_api_url: str = "https://api.openai.com/v1/responses"
     ai_model: str = "gpt-4.1-mini"
     ai_timeout_seconds: float = 25.0
+
+    @model_validator(mode="after")
+    def validate_production_settings(self) -> "Settings":
+        if self.environment.lower() in {"production", "prod"}:
+            if not self.ingest_api_key.strip():
+                raise ValueError("TRACEPOINT_INGEST_API_KEY must be configured in production")
+            if not self.cors_origin_list or "*" in self.cors_origin_list:
+                raise ValueError("Production CORS origins must be explicitly configured")
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:
