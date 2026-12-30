@@ -128,7 +128,7 @@ def _openai_analysis(incident: Incident, logs: list[Any]) -> RootCauseAnalysisCr
     evidence = [
         {
             "log_id": str(item.id),
-            "occurred_at": item.occurred_at.astimezone(timezone.utc).isoformat(),
+            "occurred_at": _as_utc(item.occurred_at).isoformat(),
             "severity": item.severity,
             "message": _redact(item.message),
         }
@@ -196,6 +196,11 @@ def _openai_analysis(incident: Incident, logs: list[Any]) -> RootCauseAnalysisCr
         hypothesis.evidence_log_ids = [item for item in hypothesis.evidence_log_ids if item in allowed_ids]
     for action in parsed.recommended_actions:
         action.evidence_log_ids = [item for item in action.evidence_log_ids if item in allowed_ids]
+    parsed.observed_facts = [item for item in parsed.observed_facts if item.evidence_log_ids]
+    parsed.hypotheses = [item for item in parsed.hypotheses if item.evidence_log_ids]
+    parsed.recommended_actions = [item for item in parsed.recommended_actions if item.evidence_log_ids]
+    if not parsed.hypotheses:
+        parsed.limitations.append("The AI provider did not return a hypothesis with valid references to supplied evidence.")
     return parsed
 
 
@@ -213,7 +218,7 @@ def analyze_incident(db: Session, incident: Incident) -> RootCauseAnalysis:
             model = settings.ai_model
         else:
             result = _local_analysis(incident, logs)
-    except (httpx.HTTPError, ValueError, json.JSONDecodeError):
+    except Exception:
         result = _local_analysis(incident, logs)
         provider = "local_fallback"
         model = "tracepoint-local-v1"
@@ -259,3 +264,9 @@ def latest_analysis(db: Session, incident_id: UUID) -> RootCauseAnalysis | None:
 
 def analysis_read(record: RootCauseAnalysis) -> RootCauseAnalysisRead:
     return RootCauseAnalysisRead.model_validate(record)
+
+
+def _as_utc(value: datetime) -> datetime:
+    if value.tzinfo is None or value.utcoffset() is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
