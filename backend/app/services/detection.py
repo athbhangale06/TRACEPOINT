@@ -82,7 +82,6 @@ def detect_patterns(
             )
         )
 
-    service_names = {item.service_name for item in current_logs}
     current_counts = defaultdict(int)
     baseline_counts = defaultdict(int)
     for item in current_logs:
