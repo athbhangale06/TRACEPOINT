@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.models.log_entry import LogEntry
-from app.schemas.log import LogBatchCreate, LogIngestionResult, LogListResponse
+from app.schemas.log import LogBatchCreate, LogIngestionResult
+from app.schemas.log_query import LogListResponse
 
 router = APIRouter(prefix="/logs", tags=["Logs"])
 
