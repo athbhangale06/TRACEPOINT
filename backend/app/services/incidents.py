@@ -128,3 +128,26 @@ def _as_utc(value: datetime) -> datetime:
     if value.tzinfo is None or value.utcoffset() is None:
         return value.replace(tzinfo=timezone.utc)
     return value.astimezone(timezone.utc)
+
+
+def transition_incident(incident: Incident, new_status: str) -> None:
+    """Apply a valid operator-requested incident lifecycle transition."""
+    allowed = {
+        "OPEN": {"ACKNOWLEDGED", "RESOLVED"},
+        "ACKNOWLEDGED": {"OPEN", "RESOLVED"},
+        "RESOLVED": {"OPEN"},
+    }
+    if new_status == incident.status:
+        return
+    if new_status not in allowed[incident.status]:
+        raise ValueError(f"Cannot transition incident from {incident.status} to {new_status}.")
+    now = datetime.now(timezone.utc)
+    incident.status = new_status
+    incident.updated_at = now
+    if new_status == "ACKNOWLEDGED":
+        incident.acknowledged_at = now
+        incident.resolved_at = None
+    elif new_status == "RESOLVED":
+        incident.resolved_at = now
+    else:
+        incident.resolved_at = None
