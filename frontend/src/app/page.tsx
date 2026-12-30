@@ -33,7 +33,7 @@ export default function Home() {
           </div>
         </div>
         <div className="flex items-center gap-4">
-          <Link href="/logs" className="text-sm text-sky-300 transition hover:text-sky-200">Open Log Explorer</Link>
+          <div className="flex items-center gap-4"><Link href="/logs" className="text-sm text-sky-300 transition hover:text-sky-200">Log Explorer</Link><Link href="/incidents" className="text-sm text-sky-300 transition hover:text-sky-200">Incidents</Link></div>
           <div className="flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--muted)]">
           <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
           Development environment
