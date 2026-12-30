@@ -5,6 +5,7 @@ from app.api.detections import router as detections_router
 from app.api.health import router as health_router
 from app.api.incidents import router as incidents_router
 from app.api.logs import router as logs_router
+from app.api.root_cause import router as root_cause_router
 from app.core.config import get_settings
 
 settings = get_settings()
@@ -15,7 +16,7 @@ app = FastAPI(
         "Application monitoring, incident detection, and "
         "evidence-backed root-cause analysis."
     ),
-    version="0.5.0",
+    version="0.6.0",
     docs_url="/docs",
     redoc_url="/redoc",
 )
@@ -43,3 +44,4 @@ app.include_router(health_router, prefix="/api/v1")
 app.include_router(logs_router, prefix="/api/v1")
 app.include_router(detections_router, prefix="/api/v1")
 app.include_router(incidents_router, prefix="/api/v1")
+app.include_router(root_cause_router, prefix="/api/v1")
