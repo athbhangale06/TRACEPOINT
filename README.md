@@ -126,7 +126,7 @@ Example ingestion request:
 }
 ```
 
-The ingestion endpoint accepts 1–500 records per request and returns HTTP 202 with accepted record IDs. `occurred_at` must include a timezone. Unknown request fields are rejected to catch instrumentation mistakes early.
+The ingestion endpoint accepts 1–500 records per request and returns HTTP 202 with accepted record IDs. `occurred_at` must include a timezone. Unknown request fields are rejected to catch instrumentation mistakes early. When `TRACEPOINT_INGEST_API_KEY` is configured, send it in the `X-Tracepoint-API-Key` request header. Local development can leave the key unset; production refuses to start without it.
 
 ### Detection engine
 
@@ -155,7 +155,7 @@ Production container definitions are provided in `backend/Dockerfile`, `frontend
 4. Build and start the stack with `docker compose --env-file .env.production -f compose.deploy.yaml up --build -d`.
 5. Put the frontend and API behind a TLS-terminating reverse proxy or managed HTTPS ingress. Do not expose the database publicly. Configure persistent volume backups and test restoration before accepting important telemetry.
 
-The production API refuses to start if the ingestion key or explicit CORS origins are missing. API documentation endpoints are disabled in production. The API exposes process health at `/api/v1/health` and database readiness at `/api/v1/health/ready`.
+The production API refuses to start if the ingestion key or explicit CORS origins are missing. Swagger, ReDoc, and the raw OpenAPI schema endpoints are disabled in production. The API exposes process health at `/api/v1/health` and database readiness at `/api/v1/health/ready`.
 
 **Access-control limitation:** the ingestion endpoint has API-key protection, but interactive dashboard, log-reading, incident-management, and analysis endpoints do not yet have user identity or role-based access control. Do not expose those endpoints to an untrusted public network. Place the application behind an identity-aware access gateway or restrict it to a trusted private network until user authentication and authorization are implemented. The ingestion key is not a substitute for user login.
 
