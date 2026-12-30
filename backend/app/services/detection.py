@@ -43,7 +43,7 @@ def detect_patterns(
 
     current_logs = [
         log for log in logs
-        if _as_utc(log.occurred_at) >= window_start
+        if window_start <= _as_utc(log.occurred_at) <= current_time
         and log.severity in {"ERROR", "CRITICAL"}
     ]
     baseline_logs = [
