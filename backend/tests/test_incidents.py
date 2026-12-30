@@ -1,12 +1,11 @@
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from app.models.incident import Incident, IncidentEvidence
 from app.models.log_entry import LogEntry
 from tests.conftest import TestSessionLocal, client
 
 
-def add_error_logs(count: int = 3) -> list[LogEntry]:
+def add_error_logs(count: int = 3) -> list:
     db = TestSessionLocal()
     logs = [
         LogEntry(
