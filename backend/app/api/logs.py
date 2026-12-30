@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.security import require_ingestion_key
 from app.db.session import get_db
 from app.models.log_entry import LogEntry
 from app.schemas.log import LogBatchCreate, LogIngestionResult
@@ -19,7 +20,11 @@ router = APIRouter(prefix="/logs", tags=["Logs"])
     status_code=status.HTTP_202_ACCEPTED,
     summary="Ingest a batch of structured application logs",
 )
-def ingest_log_batch(payload: LogBatchCreate, db: Session = Depends(get_db)) -> LogIngestionResult:
+def ingest_log_batch(
+    payload: LogBatchCreate,
+    db: Session = Depends(get_db),
+    _: None = Depends(require_ingestion_key),
+) -> LogIngestionResult:
     """Validate and persist up to 500 log events in one transaction."""
     entries = [LogEntry(**item.model_dump()) for item in payload.logs]
     try:
