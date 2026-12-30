@@ -103,8 +103,10 @@ Backend endpoints:
 - Generate root-cause analysis: `POST http://localhost:8000/api/v1/incidents/{incident_id}/analysis`
 - Latest analysis: `GET http://localhost:8000/api/v1/incidents/{incident_id}/analysis/latest`
 - Analysis history: `GET http://localhost:8000/api/v1/incidents/{incident_id}/analysis`
-- Operational dashboard: `http://localhost:3000/`\n- Log Explorer interface: `http://localhost:3000/logs`
-- Operational dashboard API: `GET http://localhost:8000/api/v1/dashboard/overview?window_hours=24` (live log, service, trend, and incident aggregates)\n- OpenAPI documentation: `http://localhost:8000/docs`
+- Operational dashboard: `http://localhost:3000/`
+- Log Explorer interface: `http://localhost:3000/logs`
+- Operational dashboard API: `GET http://localhost:8000/api/v1/dashboard/overview?window_hours=24` (live log, service, trend, and incident aggregates)
+- OpenAPI documentation: `http://localhost:8000/docs`
 
 Example ingestion request:
 
@@ -139,7 +141,27 @@ Call `GET /api/v1/detections` to evaluate recent logs. Supported query parameter
 
 Incidents are created only when an operator or integration calls `POST /api/v1/incidents/sync`. This evaluates current detection results and creates or refreshes incidents idempotently; an empty database remains empty. Each incident retains links to the log records that support it. Operators can list and filter incidents, inspect the chronological evidence timeline, and move incidents through `OPEN`, `ACKNOWLEDGED`, and `RESOLVED` states. Refreshing an incident never silently reopens a resolved incident.
 
-### Operational dashboard\n\nThe dashboard reads persisted telemetry and incidents from the backend. `GET /api/v1/dashboard/overview` supports `window_hours` from 1 to 168 and returns log totals, ERROR/CRITICAL counts and rate, severity distribution, service/environment activity, time-bucket trends, recent log records, and recent incidents. The frontend provides 24-hour and 7-day views. A service appears only after it has reported logs in the selected period; no service health is inferred from missing data. An empty time window displays an explicit no-telemetry state rather than fabricated metrics or charts. Dashboard aggregates do not create or modify records.\n\n### AI root-cause analysis
+### Operational dashboard
+
+The dashboard reads persisted telemetry and incidents from the backend. `GET /api/v1/dashboard/overview` supports `window_hours` from 1 to 168 and returns log totals, ERROR/CRITICAL counts and rate, severity distribution, service/environment activity, time-bucket trends, recent log records, and recent incidents. The frontend provides 24-hour and 7-day views. A service appears only after it has reported logs in the selected period; no service health is inferred from missing data. An empty time window displays an explicit no-telemetry state rather than fabricated metrics or charts. Dashboard aggregates do not create or modify records.
+
+### Production container deployment
+
+Production container definitions are provided in `backend/Dockerfile`, `frontend/Dockerfile`, and `compose.deploy.yaml`. The backend image excludes test dependencies and runs as a non-root user. The frontend uses Next.js standalone output and a non-root runtime. The deployment compose file waits for PostgreSQL, applies Alembic migrations as a one-shot service, then starts the API and frontend. PostgreSQL data is stored in a named persistent volume.
+
+1. Copy `deploy.env.example` to a private file such as `.env.production` and replace every placeholder with strong, environment-specific values.
+2. Set `TRACEPOINT_CORS_ORIGINS` to the exact HTTPS frontend origin and `NEXT_PUBLIC_API_URL` to the public HTTPS API origin.
+3. Generate a high-entropy `TRACEPOINT_INGEST_API_KEY`. Trusted application log shippers must send it in the `X-Tracepoint-API-Key` header. Never put this key in a browser bundle or frontend environment variable.
+4. Build and start the stack with `docker compose --env-file .env.production -f compose.deploy.yaml up --build -d`.
+5. Put the frontend and API behind a TLS-terminating reverse proxy or managed HTTPS ingress. Do not expose the database publicly. Configure persistent volume backups and test restoration before accepting important telemetry.
+
+The production API refuses to start if the ingestion key or explicit CORS origins are missing. API documentation endpoints are disabled in production. The API exposes process health at `/api/v1/health` and database readiness at `/api/v1/health/ready`.
+
+**Access-control limitation:** the ingestion endpoint has API-key protection, but interactive dashboard, log-reading, incident-management, and analysis endpoints do not yet have user identity or role-based access control. Do not expose those endpoints to an untrusted public network. Place the application behind an identity-aware access gateway or restrict it to a trusted private network until user authentication and authorization are implemented. The ingestion key is not a substitute for user login.
+
+The compose file is a deployment starting point, not a managed cloud deployment. It does not provision a domain, TLS certificate, hosted database, automated backups, or cloud monitoring. No cloud resources are created by CI.
+
+### AI root-cause analysis
 
 TRACEPOINT generates incident analysis only when an operator requests it. Each run is persisted so engineers can review the latest result and previous analysis history.
 
@@ -186,14 +208,14 @@ GitHub Actions starts a temporary PostgreSQL 16 service, applies the Alembic mig
 
 ## Engineering roadmap
 
-1. Complete the repository foundation, application configuration, service health checks, dashboard shell, and automated quality checks.
-2. Add PostgreSQL models, schema migrations, and structured log ingestion.
-3. Build log exploration, search, and filtering.
-4. Implement recurring-error and anomaly detection.
-5. Add incident grouping, status, and timelines.
-6. Add evidence-backed AI root-cause analysis and persisted investigation history.
-7. Build the operational dashboard.
-8. Expand automated tests, observability, security, and deployment.
+1. Project foundation and CI — complete.
+2. PostgreSQL persistence and structured log ingestion — complete.
+3. Log exploration — complete.
+4. Deterministic detection engine — complete.
+5. Incident management — complete.
+6. Evidence-backed root-cause analysis — complete.
+7. Operational dashboard — complete.
+8. Security hardening, container builds, deployment configuration, and expanded CI — implemented; hosted production rollout and full user authentication remain outstanding.
 
 ## Data and security
 
