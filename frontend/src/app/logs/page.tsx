@@ -52,6 +52,7 @@ export default function LogsPage() {
   const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refreshToken, setRefreshToken] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -95,7 +96,7 @@ export default function LogsPage() {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [query, serviceName, environment, severity, offset]);
+  }, [query, serviceName, environment, severity, offset, refreshToken]);
 
   function clearFilters() {
     setQuery("");
@@ -218,7 +219,7 @@ export default function LogsPage() {
           <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/5 px-5 py-8 text-center">
             <p className="text-sm font-medium text-rose-300">Unable to load logs</p>
             <p className="mt-2 text-sm text-[var(--muted)]">{error}</p>
-            <button onClick={() => setOffset((current) => current)} className="mt-4 text-xs font-medium text-sky-300 hover:text-sky-200">
+            <button onClick={() => setRefreshToken((current) => current + 1)} className="mt-4 text-xs font-medium text-sky-300 hover:text-sky-200">
               Retry request
             </button>
           </div>
