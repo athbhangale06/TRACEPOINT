@@ -46,6 +46,19 @@ type IncidentResponse = {
   offset: number;
 };
 
+type AnalysisItem = {
+  id: string;
+  incident_id: string;
+  provider: string;
+  model: string;
+  summary: string;
+  observed_facts: { description: string; evidence_log_ids: string[] }[];
+  hypotheses: { cause: string; explanation: string; confidence: number; evidence_log_ids: string[] }[];
+  recommended_actions: { action: string; priority: "HIGH" | "MEDIUM" | "LOW"; evidence_log_ids: string[] }[];
+  limitations: string[];
+  generated_at: string;
+};
+
 const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 function timestamp(value: string) {
@@ -65,6 +78,8 @@ export default function IncidentsPage() {
   const [severity, setSeverity] = useState("");
   const [service, setService] = useState("");
   const [selected, setSelected] = useState<IncidentDetail | null>(null);
+  const [analysis, setAnalysis] = useState<AnalysisItem | null>(null);
+  const [analysisLoading, setAnalysisLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -120,12 +135,30 @@ export default function IncidentsPage() {
 
   async function openIncident(id: string) {
     setSelected(null);
+    setAnalysis(null);
     try {
       const response = await fetch(`${apiBaseUrl}/api/v1/incidents/${id}`, { cache: "no-store" });
       if (!response.ok) throw new Error("Could not load incident details.");
       setSelected((await response.json()) as IncidentDetail);
+      const analysisResponse = await fetch(`${apiBaseUrl}/api/v1/incidents/${id}/analysis/latest`, { cache: "no-store" });
+      if (analysisResponse.ok) setAnalysis((await analysisResponse.json()) as AnalysisItem);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unexpected error.");
+    }
+  }
+
+  async function generateAnalysis() {
+    if (!selected) return;
+    setAnalysisLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/v1/incidents/${selected.id}/analysis`, { method: "POST" });
+      if (!response.ok) throw new Error("Root-cause analysis could not be generated. Please retry.");
+      setAnalysis((await response.json()) as AnalysisItem);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unexpected error.");
+    } finally {
+      setAnalysisLoading(false);
     }
   }
 
@@ -249,9 +282,52 @@ export default function IncidentsPage() {
           <section role="dialog" aria-modal="true" aria-labelledby="incident-detail-title" className="h-full w-full max-w-2xl overflow-y-auto border-l border-[var(--border)] bg-[var(--background)] p-5 shadow-2xl sm:p-8">
             <div className="flex items-start justify-between gap-4">
               <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-sky-400">Incident detail</p><h2 id="incident-detail-title" className="mt-2 text-xl font-semibold">{selected.title}</h2></div>
-              <button type="button" onClick={() => setSelected(null)} className="rounded-md border border-[var(--border)] px-3 py-2 text-xs text-[var(--muted)] hover:text-white">Close</button>
+              <button type="button" onClick={() => { setSelected(null); setAnalysis(null); }} className="rounded-md border border-[var(--border)] px-3 py-2 text-xs text-[var(--muted)] hover:text-white">Close</button>
             </div>
             <p className="mt-4 text-sm leading-6 text-[var(--muted)]">{selected.summary}</p>
+            <section className="mt-6 rounded-xl border border-sky-500/20 bg-sky-500/[0.035] p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-300">TRACEPOINT intelligence</p>
+                  <h3 className="mt-1 text-base font-semibold">Root-cause analysis</h3>
+                </div>
+                <button type="button" disabled={analysisLoading || busy} onClick={() => void generateAnalysis()} className="rounded-lg bg-sky-500 px-3 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400 disabled:cursor-wait disabled:opacity-60">
+                  {analysisLoading ? "Analyzing…" : analysis ? "Regenerate analysis" : "Analyze incident"}
+                </button>
+              </div>
+              {!analysis && <p className="mt-3 text-sm leading-6 text-[var(--muted)]">Analysis is generated only when requested. TRACEPOINT uses local evidence heuristics by default; an external AI provider can be enabled explicitly in server configuration.</p>}
+              {analysis && (
+                <div className="mt-5 space-y-5">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--muted)]">
+                    <span className="rounded-md border border-[var(--border)] px-2 py-1">{analysis.provider}</span>
+                    <span>{analysis.model}</span>
+                    <span>·</span>
+                    <time>{timestamp(analysis.generated_at)}</time>
+                  </div>
+                  <p className="text-sm leading-6">{analysis.summary}</p>
+                  <div>
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Observed facts</h4>
+                    <div className="mt-2 space-y-2">
+                      {analysis.observed_facts.map((fact, index) => <div key={index} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3"><p className="text-sm leading-6">{fact.description}</p><p className="mt-2 text-[10px] text-[var(--muted)]">{fact.evidence_log_ids.length} evidence reference(s)</p></div>)}
+                    </div>
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Possible causes · hypotheses only</h4>
+                    <div className="mt-2 space-y-2">
+                      {analysis.hypotheses.map((hypothesis, index) => <article key={index} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3"><div className="flex flex-wrap items-center justify-between gap-2"><h5 className="text-sm font-semibold">{hypothesis.cause}</h5><span className="text-xs text-sky-300">{Math.round(hypothesis.confidence * 100)}% heuristic confidence</span></div><p className="mt-2 text-sm leading-6 text-[var(--muted)]">{hypothesis.explanation}</p><p className="mt-2 text-[10px] text-[var(--muted)]">{hypothesis.evidence_log_ids.length} linked evidence reference(s)</p></article>)}
+                      {analysis.hypotheses.length === 0 && <p className="text-sm text-[var(--muted)]">No evidence-backed hypothesis could be produced. More telemetry is needed.</p>}
+                    </div>
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Recommended investigation</h4>
+                    <ul className="mt-2 space-y-2">
+                      {analysis.recommended_actions.map((item, index) => <li key={index} className="flex gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3"><span className="mt-0.5 text-[10px] font-semibold text-sky-300">{item.priority}</span><span className="text-sm leading-6">{item.action}</span></li>)}
+                    </ul>
+                  </div>
+                  {analysis.limitations.length > 0 && <div className="rounded-lg border border-amber-500/20 bg-amber-500/[0.04] p-3"><h4 className="text-xs font-semibold text-amber-300">Limitations</h4><ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-5 text-[var(--muted)]">{analysis.limitations.map((item, index) => <li key={index}>{item}</li>)}</ul></div>}
+                </div>
+              )}
+            </section>
             <div className="mt-5 grid grid-cols-2 gap-3">
               <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3"><p className="text-xs text-[var(--muted)]">Status</p><p className="mt-1 text-sm font-medium">{selected.status}</p></div>
               <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3"><p className="text-xs text-[var(--muted)]">Occurrences</p><p className="mt-1 text-sm font-medium tabular-nums">{selected.occurrences}</p></div>
