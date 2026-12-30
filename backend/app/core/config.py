@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import model_validator
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +24,14 @@ class Settings(BaseSettings):
     ai_api_url: str = "https://api.openai.com/v1/responses"
     ai_model: str = "gpt-4.1-mini"
     ai_timeout_seconds: float = 25.0
+    aws_region: str = Field(
+        default="ap-south-1",
+        validation_alias=AliasChoices("TRACEPOINT_AWS_REGION", "AWS_REGION"),
+    )
+    s3_bucket: str = Field(
+        default="",
+        validation_alias=AliasChoices("TRACEPOINT_S3_BUCKET", "S3_BUCKET"),
+    )
 
     @model_validator(mode="after")
     def validate_production_settings(self) -> "Settings":
