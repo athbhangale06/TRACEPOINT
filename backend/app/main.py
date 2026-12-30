@@ -27,8 +27,9 @@ app.add_middleware(
     allow_origins=settings.cors_origin_list,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "Accept"],
+    allow_headers=["Authorization", "Content-Type", "Accept", "X-Tracepoint-API-Key"],
 )
+
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
@@ -46,7 +47,7 @@ async def root() -> dict[str, str]:
     return {
         "service": "TRACEPOINT API",
         "status": "running",
-        "documentation": "/docs",
+        "documentation": "/docs" if settings.environment.lower() not in {"production", "prod"} else "disabled",
         "health": "/api/v1/health",
     }
 
