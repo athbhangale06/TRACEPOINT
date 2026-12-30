@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from app.models.log_entry import LogEntry
-from conftest import TestSessionLocal, client
+from tests.conftest import TestSessionLocal, client
 
 
 def seed_logs() -> None:
