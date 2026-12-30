@@ -53,21 +53,21 @@ def detect_patterns(
     ]
 
     detections: list[DetectionItem] = []
-    grouped: dict[str, list[LogEntry]] = defaultdict(list)
+    grouped: dict[tuple[str, str, str], list[LogEntry]] = defaultdict(list)
     for log in current_logs:
-        grouped[fingerprint(log.service_name, log.message)].append(log)
+        grouped[(log.service_name, log.environment, fingerprint(log.service_name, log.message))].append(log)
 
-    for key, events in grouped.items():
+    for (service_name, environment, key), events in grouped.items():
         if len(events) < recurrence_threshold:
             continue
         ordered = sorted(events, key=lambda item: _as_utc(item.occurred_at))
         detections.append(
             DetectionItem(
-                detection_id=f"recurring-{key}",
+                detection_id=f"recurring-{service_name}-{environment}-{key}",
                 detection_type="RECURRING_ERROR",
-                title=f"Recurring error in {ordered[0].service_name}",
-                service_name=ordered[0].service_name,
-                environment=ordered[0].environment,
+                title=f"Recurring error in {service_name}",
+                service_name=service_name,
+                environment=environment,
                 severity="CRITICAL" if any(item.severity == "CRITICAL" for item in events) else "ERROR",
                 summary=f"The same normalized error pattern occurred {len(events)} times in the last {window_minutes} minutes.",
                 fingerprint=key,
