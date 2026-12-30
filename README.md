@@ -172,4 +172,6 @@ GitHub Actions starts a temporary PostgreSQL 16 service, applies the Alembic mig
 
 ## Data and security
 
-Use synthetic logs during development. Do not commit credentials, API keys, secrets, or real customer log data. Configure environment-specific origins and credentials outside source control.
+TRACEPOINT does not ship with pre-filled, seeded, demo, or sample records. A newly deployed instance must start with an empty log store, and the interface must show an honest empty state until a connected application sends real logs. Do not automatically insert example records during application startup, database migrations, or deployment.
+
+Synthetic log records are permitted only as isolated automated-test fixtures and must never be inserted into a developer's shared database, staging environment, or production database. Do not commit real customer logs, credentials, API keys, or secrets. Configure environment-specific origins and credentials outside source control.
