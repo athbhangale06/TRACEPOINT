@@ -95,6 +95,7 @@ Backend endpoints:
 - Database readiness: `http://localhost:8000/api/v1/health/ready`
 - Batch log ingestion: `POST http://localhost:8000/api/v1/logs/batch`
 - Log explorer API: `GET http://localhost:8000/api/v1/logs` (search, filters, pagination)
+- Detection API: `GET http://localhost:8000/api/v1/detections` (recurring errors and error-volume spikes)
 - Log Explorer interface: `http://localhost:3000/logs`
 - OpenAPI documentation: `http://localhost:8000/docs`
 
@@ -117,6 +118,15 @@ Example ingestion request:
 ```
 
 The ingestion endpoint accepts 1–500 records per request and returns HTTP 202 with accepted record IDs. `occurred_at` must include a timezone. Unknown request fields are rejected to catch instrumentation mistakes early.
+
+### Detection engine
+
+The first detection rules are deterministic and evidence-backed:
+
+- **Recurring errors:** groups ERROR and CRITICAL events by service and a normalized message fingerprint. Variable UUIDs, hexadecimal values, and numeric values are normalized so repeated instances of the same underlying error can be grouped.
+- **Error-volume spikes:** compares the current time window with the immediately preceding window of equal length for each service and environment. A spike is reported only after the configurable minimum event count and increase ratio are reached.
+
+Call `GET /api/v1/detections` to evaluate recent logs. Supported query parameters are `window_minutes` (default 15), `recurrence_threshold` (default 3), `spike_ratio` (default 3), and `spike_minimum` (default 5). Each detection includes its rule, counts, time range, sample message, and up to ten evidence log IDs. These are rule-based signals, not claims of confirmed root cause.
 
 ### Frontend
 
