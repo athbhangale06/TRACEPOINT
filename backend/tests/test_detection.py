@@ -72,3 +72,22 @@ def test_detection_endpoint_returns_empty_state() -> None:
 def test_detection_endpoint_validates_rule_parameters() -> None:
     response = client.get("/api/v1/detections", params={"window_minutes": 0})
     assert response.status_code == 422
+
+def test_ignores_future_dated_events() -> None:
+    now = datetime.now(timezone.utc)
+    future_log = LogEntry(
+        id=uuid4(),
+        service_name="checkout-api",
+        environment="production",
+        severity="ERROR",
+        message="Future event",
+        occurred_at=now + timedelta(minutes=5),
+        attributes={},
+    )
+    result = detect_patterns(
+        [future_log],
+        recurrence_threshold=2,
+        spike_minimum=2,
+        now=now,
+    )
+    assert result.total == 0
