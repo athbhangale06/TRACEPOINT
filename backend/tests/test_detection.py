@@ -25,6 +25,19 @@ def test_normalization_groups_variable_values() -> None:
     assert fingerprint("checkout-api", first) == fingerprint("checkout-api", second)
 
 
+def test_recurring_errors_are_separated_by_environment() -> None:
+    production = make_log(2, "Database unavailable", service="catalog-api")
+    staging = make_log(3, "Database unavailable", service="catalog-api")
+    staging.environment = "staging"
+    result = detect_patterns(
+        [production, staging],
+        recurrence_threshold=2,
+        now=datetime.now(timezone.utc),
+    )
+    recurring = [item for item in result.detections if item.detection_type == "RECURRING_ERROR"]
+    assert recurring == []
+
+
 def test_detects_recurring_error_with_evidence() -> None:
     logs = [
         make_log(2, "Payment provider timed out for request 123"),
