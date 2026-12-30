@@ -13,7 +13,7 @@ app = FastAPI(
         "Application monitoring, incident detection, and "
         "evidence-backed root-cause analysis."
     ),
-    version="0.2.0",
+    version="0.3.0",
     docs_url="/docs",
     redoc_url="/redoc",
 )
