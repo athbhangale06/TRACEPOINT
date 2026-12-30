@@ -8,6 +8,7 @@ from tests.conftest import TestSessionLocal, client
 
 def make_log(minutes_ago: int, message: str, service: str = "checkout-api", severity: str = "ERROR") -> LogEntry:
     return LogEntry(
+        id=uuid4(),
         service_name=service,
         environment="production",
         severity=severity,
