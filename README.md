@@ -38,30 +38,34 @@ TRACEPOINT/
 ├── backend/
 │   ├── alembic.ini
 │   ├── alembic/
-│   │   ├── env.py
-│   │   └── versions/
 │   ├── app/
 │   │   ├── api/
 │   │   ├── core/
 │   │   ├── db/
 │   │   ├── models/
-│   │   ├── schemas/
-│   │   └── main.py
-│   ├── tests/
-│   └── requirements.txt
+│   │   └── schemas/
+│   └── tests/
 ├── frontend/
 │   └── src/
 │       ├── app/
 │       └── components/
-├── .github/workflows/
-└── README.md
+├── docker-compose.yml
+└── .github/workflows/
 ```
 
 ## Local development
 
-### Backend
+### Start PostgreSQL
 
-Run these commands from the repository root:
+From the repository root:
+
+```bash
+docker compose up -d postgres
+```
+
+The development database is available at `localhost:5432`. The compose file uses local-only development credentials; replace them before exposing any environment to a network.
+
+### Backend
 
 ```bash
 cd backend
@@ -75,10 +79,10 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 On Windows PowerShell, activate the environment with:
 
 ```powershell
-.venv\\Scripts\\Activate.ps1
+.venv\Scripts\Activate.ps1
 ```
 
-Create or upgrade the database schema with Alembic:
+Apply the database schema:
 
 ```bash
 alembic upgrade head
@@ -87,10 +91,11 @@ alembic upgrade head
 Backend endpoints:
 
 - API root: `http://localhost:8000/`
-- Health: `http://localhost:8000/api/v1/health`
+- Process health: `http://localhost:8000/api/v1/health`
+- Database readiness: `http://localhost:8000/api/v1/health/ready`
 - Batch log ingestion: `POST http://localhost:8000/api/v1/logs/batch`
+- Log explorer API: `GET http://localhost:8000/api/v1/logs`
 - OpenAPI documentation: `http://localhost:8000/docs`
-- ReDoc: `http://localhost:8000/redoc`
 
 Example ingestion request:
 
@@ -110,11 +115,9 @@ Example ingestion request:
 }
 ```
 
-The endpoint accepts 1–500 records per request and returns HTTP 202 with the accepted record IDs. `occurred_at` must include a timezone. Unknown request fields are rejected to catch instrumentation mistakes early.
+The ingestion endpoint accepts 1–500 records per request and returns HTTP 202 with accepted record IDs. `occurred_at` must include a timezone. Unknown request fields are rejected to catch instrumentation mistakes early.
 
 ### Frontend
-
-Open a second terminal from the repository root:
 
 ```bash
 cd frontend
@@ -142,6 +145,8 @@ npm run lint
 npm run typecheck
 npm run build
 ```
+
+GitHub Actions starts a temporary PostgreSQL 16 service, applies the Alembic migration, verifies the migration state, and runs the backend and frontend checks.
 
 ## Engineering roadmap
 
