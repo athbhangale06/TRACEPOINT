@@ -17,9 +17,10 @@ app = FastAPI(
         "Application monitoring, incident detection, and "
         "evidence-backed root-cause analysis."
     ),
-    version="0.7.0",
+    version="0.8.0",
     docs_url="/docs" if settings.environment.lower() not in {"production", "prod"} else None,
     redoc_url="/redoc" if settings.environment.lower() not in {"production", "prod"} else None,
+    openapi_url="/openapi.json" if settings.environment.lower() not in {"production", "prod"} else None,
 )
 
 app.add_middleware(
