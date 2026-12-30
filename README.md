@@ -96,6 +96,10 @@ Backend endpoints:
 - Batch log ingestion: `POST http://localhost:8000/api/v1/logs/batch`
 - Log explorer API: `GET http://localhost:8000/api/v1/logs` (search, filters, pagination)
 - Detection API: `GET http://localhost:8000/api/v1/detections` (recurring errors and error-volume spikes)
+- Incident synchronization: `POST http://localhost:8000/api/v1/incidents/sync` (materializes current detections)
+- Incident list: `GET http://localhost:8000/api/v1/incidents` (status, severity, service, and environment filters)
+- Incident detail and evidence timeline: `GET http://localhost:8000/api/v1/incidents/{incident_id}`
+- Incident lifecycle: `PATCH http://localhost:8000/api/v1/incidents/{incident_id}/status`
 - Log Explorer interface: `http://localhost:3000/logs`
 - OpenAPI documentation: `http://localhost:8000/docs`
 
@@ -127,6 +131,10 @@ The first detection rules are deterministic and evidence-backed:
 - **Error-volume spikes:** compares the current time window with the immediately preceding window of equal length for each service and environment. A spike is reported only after the configurable minimum event count and increase ratio are reached.
 
 Call `GET /api/v1/detections` to evaluate recent logs. Supported query parameters are `window_minutes` (default 15), `recurrence_threshold` (default 3), `spike_ratio` (default 3), and `spike_minimum` (default 5). Each detection includes its rule, counts, time range, sample message, and up to ten evidence log IDs. These are rule-based signals, not claims of confirmed root cause.
+
+### Incident management
+
+Incidents are created only when an operator or integration calls `POST /api/v1/incidents/sync`. This evaluates current detection results and creates or refreshes incidents idempotently; an empty database remains empty. Each incident retains links to the log records that support it. Operators can list and filter incidents, inspect the chronological evidence timeline, and move incidents through `OPEN`, `ACKNOWLEDGED`, and `RESOLVED` states. Refreshing an incident never silently reopens a resolved incident.
 
 ### Frontend
 
