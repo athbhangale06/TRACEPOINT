@@ -32,6 +32,7 @@ def get_detections(
         select(LogEntry)
         .where(
             LogEntry.occurred_at >= since,
+            LogEntry.occurred_at <= now,
             LogEntry.severity.in_({"ERROR", "CRITICAL"}),
         )
         .order_by(LogEntry.occurred_at.desc())
