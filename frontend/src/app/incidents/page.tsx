@@ -314,7 +314,7 @@ export default function IncidentsPage() {
                   <div>
                     <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Possible causes · hypotheses only</h4>
                     <div className="mt-2 space-y-2">
-                      {analysis.hypotheses.map((hypothesis, index) => <article key={index} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3"><div className="flex flex-wrap items-center justify-between gap-2"><h5 className="text-sm font-semibold">{hypothesis.cause}</h5><span className="text-xs text-sky-300">{Math.round(hypothesis.confidence * 100)}% heuristic confidence</span></div><p className="mt-2 text-sm leading-6 text-[var(--muted)]">{hypothesis.explanation}</p><p className="mt-2 text-[10px] text-[var(--muted)]">{hypothesis.evidence_log_ids.length} linked evidence reference(s)</p></article>)}
+                      {analysis.hypotheses.map((hypothesis, index) => <article key={index} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3"><div className="flex flex-wrap items-center justify-between gap-2"><h5 className="text-sm font-semibold">{hypothesis.cause}</h5><span className="text-xs text-sky-300">{Math.round(hypothesis.confidence * 100)}% confidence estimate</span></div><p className="mt-2 text-sm leading-6 text-[var(--muted)]">{hypothesis.explanation}</p><p className="mt-2 text-[10px] text-[var(--muted)]">{hypothesis.evidence_log_ids.length} linked evidence reference(s)</p></article>)}
                       {analysis.hypotheses.length === 0 && <p className="text-sm text-[var(--muted)]">No evidence-backed hypothesis could be produced. More telemetry is needed.</p>}
                     </div>
                   </div>
