@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     environment: str = "development"
     cors_origins: str = "http://localhost:3000"
     database_url: str = "postgresql+psycopg://tracepoint:tracepoint@localhost:5432/tracepoint"
+    ai_enabled: bool = False
+    ai_api_key: str = ""
+    ai_api_url: str = "https://api.openai.com/v1/responses"
+    ai_model: str = "gpt-4.1-mini"
+    ai_timeout_seconds: float = 25.0
 
     @property
     def cors_origin_list(self) -> list[str]:
