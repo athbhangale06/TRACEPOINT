@@ -1,5 +1,4 @@
 from datetime import datetime, timezone
-from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -20,14 +19,13 @@ def sync_detected_incidents(
 ) -> tuple[int, int, int, int, list[Incident]]:
     """Materialize current detections as idempotent incidents and link log evidence."""
     now = datetime.now(timezone.utc)
-    since = now.timestamp() - window_minutes * 120
     from datetime import timedelta
-    from sqlalchemy import select
 
+    since = now - timedelta(minutes=window_minutes * 2)
     logs = db.scalars(
         select(LogEntry)
         .where(
-            LogEntry.occurred_at >= datetime.fromtimestamp(since, timezone.utc),
+            LogEntry.occurred_at >= since,
             LogEntry.occurred_at <= now,
             LogEntry.severity.in_({"ERROR", "CRITICAL"}),
         )
@@ -74,8 +72,8 @@ def sync_detected_incidents(
             db.flush()
             created += 1
         else:
-            # Preserve operator-owned status. A later detection refreshes evidence and facts,
-            # but never silently reopens a resolved incident.
+            # Preserve operator-owned status. Refresh evidence and facts without
+            # silently reopening an incident that an operator has resolved.
             incident.title = detection.title
             incident.summary = detection.summary
             incident.severity = detection.severity
@@ -109,7 +107,7 @@ def sync_detected_incidents(
     return len(detections.detections), created, updated, linked, touched
 
 
-def get_incident_evidence(db: Session, incident_id: UUID) -> list[tuple[IncidentEvidence, LogEntry]]:
+def get_incident_evidence(db: Session, incident_id):
     rows = db.execute(
         select(IncidentEvidence, LogEntry)
         .join(LogEntry, IncidentEvidence.log_id == LogEntry.id)
@@ -123,26 +121,3 @@ def _correlation_key(detection: DetectionItem) -> str:
     if detection.detection_type == "RECURRING_ERROR" and detection.fingerprint:
         return f"recurring:{detection.service_name}:{detection.environment}:{detection.fingerprint}"
     return f"spike:{detection.service_name}:{detection.environment}"
-
-
-def transition_incident(incident: Incident, new_status: str) -> None:
-    """Apply a valid operator-requested incident lifecycle transition."""
-    allowed = {
-        "OPEN": {"ACKNOWLEDGED", "RESOLVED"},
-        "ACKNOWLEDGED": {"OPEN", "RESOLVED"},
-        "RESOLVED": {"OPEN"},
-    }
-    if new_status == incident.status:
-        return
-    if new_status not in allowed[incident.status]:
-        raise ValueError(f"Cannot transition incident from {incident.status} to {new_status}.")
-    now = datetime.now(timezone.utc)
-    incident.status = new_status
-    incident.updated_at = now
-    if new_status == "ACKNOWLEDGED":
-        incident.acknowledged_at = now
-        incident.resolved_at = None
-    elif new_status == "RESOLVED":
-        incident.resolved_at = now
-    else:
-        incident.resolved_at = None
