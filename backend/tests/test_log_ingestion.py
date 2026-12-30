@@ -1,7 +1,7 @@
 from sqlalchemy import select
 
 from app.models.log_entry import LogEntry
-from conftest import TestSessionLocal, client
+from tests.conftest import TestSessionLocal, client
 
 
 def test_ingests_a_single_structured_log() -> None:
