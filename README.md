@@ -100,6 +100,9 @@ Backend endpoints:
 - Incident list: `GET http://localhost:8000/api/v1/incidents` (status, severity, service, and environment filters)
 - Incident detail and evidence timeline: `GET http://localhost:8000/api/v1/incidents/{incident_id}`
 - Incident lifecycle: `PATCH http://localhost:8000/api/v1/incidents/{incident_id}/status`
+- Generate root-cause analysis: `POST http://localhost:8000/api/v1/incidents/{incident_id}/analysis`
+- Latest analysis: `GET http://localhost:8000/api/v1/incidents/{incident_id}/analysis/latest`
+- Analysis history: `GET http://localhost:8000/api/v1/incidents/{incident_id}/analysis`
 - Log Explorer interface: `http://localhost:3000/logs`
 - OpenAPI documentation: `http://localhost:8000/docs`
 
@@ -135,6 +138,20 @@ Call `GET /api/v1/detections` to evaluate recent logs. Supported query parameter
 ### Incident management
 
 Incidents are created only when an operator or integration calls `POST /api/v1/incidents/sync`. This evaluates current detection results and creates or refreshes incidents idempotently; an empty database remains empty. Each incident retains links to the log records that support it. Operators can list and filter incidents, inspect the chronological evidence timeline, and move incidents through `OPEN`, `ACKNOWLEDGED`, and `RESOLVED` states. Refreshing an incident never silently reopens a resolved incident.
+
+### AI root-cause analysis
+
+TRACEPOINT generates incident analysis only when an operator requests it. Each run is persisted so engineers can review the latest result and previous analysis history.
+
+- **Observed facts** are separated from **possible causes**.
+- Every fact and hypothesis returned by an AI provider must reference log IDs supplied to that analysis. References not present in the incident evidence are discarded.
+- Hypotheses include a confidence indicator and must not be presented as confirmed root causes.
+- Recommended investigation steps include priority and supporting evidence references.
+- The analysis records its provider, model, generation time, and limitations.
+
+**Privacy and fallback behaviour:** External AI is disabled by default. Without explicit server-side configuration, TRACEPOINT uses local deterministic log-pattern heuristics and does not send logs to an external provider. To opt in to OpenAI, configure `TRACEPOINT_AI_ENABLED=true` and `TRACEPOINT_AI_API_KEY` in the backend environment. The key must never be placed in frontend variables or committed to source control. When external AI is enabled, only up to 25 linked log messages are sent; common credential patterns and email addresses are redacted, and the Responses API request sets `store=false`. Provider errors, invalid output, or missing evidence references trigger the local fallback rather than blocking incident investigation. Review your organization's data-handling requirements before enabling external processing.
+
+The local analysis is intentionally conservative. It can identify common signatures such as timeouts, refused connections, connection-pool exhaustion, memory errors, permission failures, DNS failures, and rate limiting. It does not claim to prove causality, and it explicitly reports missing telemetry such as metrics, traces, deployment history, and infrastructure events.
 
 ### Frontend
 
@@ -174,7 +191,7 @@ GitHub Actions starts a temporary PostgreSQL 16 service, applies the Alembic mig
 3. Build log exploration, search, and filtering.
 4. Implement recurring-error and anomaly detection.
 5. Add incident grouping, status, and timelines.
-6. Add evidence-backed AI root-cause analysis.
+6. Add evidence-backed AI root-cause analysis and persisted investigation history.
 7. Build the operational dashboard.
 8. Expand automated tests, observability, security, and deployment.
 
