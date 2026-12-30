@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tracepoint-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tracepoint
+      POSTGRES_USER: tracepoint
+      POSTGRES_PASSWORD: tracepoint
+    ports:
+      - "5432:5432"
+    volumes:
+      - tracepoint-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tracepoint -d tracepoint"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  tracepoint-postgres-data:
