@@ -76,6 +76,7 @@ export default function Home() {
         <nav className="flex items-center gap-5 text-sm">
           <Link href="/logs" className="text-[var(--muted)] transition hover:text-sky-300">Log Explorer</Link>
           <Link href="/incidents" className="text-[var(--muted)] transition hover:text-sky-300">Incidents</Link>
+          <Link href="/playground" className="text-sky-300 transition hover:text-sky-200">Playground</Link>
         </nav>
       </header>
 
